@@ -1576,7 +1576,7 @@
         const bruteRow = "<div class=\"brute-row\" role=\"group\" aria-label=\"Brute Berry, +" + BRUTE + "% de dano\">" +
           "<span class=\"brute-name\"><i class=\"bdot red\" aria-hidden=\"true\"></i>Brute Berry <small>+" + BRUTE + "% dano</small></span>" +
           "<label class=\"bchk\" title=\"Marque se o dano que você anotou já foi testado com a Brute Berry\"><input type=\"checkbox\" data-f=\"brute\"" + (m.brute ? " checked" : "") + " />já no dano</label>" +
-          "<label class=\"bchk test" + (tBrute(m) !== !!m.brute ? " diff" : "") + "\" title=\"Simula colocar (ou tirar) a Brute Berry\"><input type=\"checkbox\" data-f=\"bruteTest\"" + (tBrute(m) ? " checked" : "") + " />teste</label>" +
+          "<label class=\"bchk test" + (tBrute(m) !== !!m.brute ? " diff" : "") + "\" title=\"" + (m.brute ? "Você testou COM a Brute Berry: marque para ver quanto seria SEM ela (−" + BRUTE + "%)" : "Marque para ver quanto seria COM a Brute Berry (+" + BRUTE + "%)") + "\"><input type=\"checkbox\" data-f=\"bruteTest\"" + (tBrute(m) !== !!m.brute ? " checked" : "") + " />" + (m.brute ? "testar sem" : "testar com") + "</label>" +
           "</div>";
         const stars = starsRows +
           "<div class=\"held-row\">" +
@@ -3141,7 +3141,7 @@
         } else if (f === "brute" || f === "bruteTest") {
           const v = ev.target.checked;
           if (f === "brute") { m.brute = v; m.bruteTest = null; }
-          else m.bruteTest = v === !!m.brute ? null : v;
+          else m.bruteTest = v ? !m.brute : null; // marcado = teste ligado: tira a Berry se ela já está no dano, põe se não está
           save();
           buildRoster();
           paint();
