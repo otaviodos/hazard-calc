@@ -1361,7 +1361,8 @@
       function testActive(m) { return state.useTests && (tStars(m) !== m.stars || tHeld(m) !== m.held || tBrute(m) !== !!m.brute || tBoost(m) !== (m.boost || 0)); }
       // Brute Berry: +5% somado aos bônus de star e held
       // Boost: +1 = state.boostPct % de dano, somado aos bônus de star, held e Brute Berry
-      function bonus(m, stars, held, brute, boost) { return 1 + stars * tierOf(m.tier).pct / 100 + HELDS[held] / 100 + (brute ? BRUTE : 0) / 100 + (boost || 0) * (state.boostPct || 0) / 100; }
+      // star, held e Boost somam entre si; a Brute Berry multiplica o resultado (×1,05): sem ela = dano ÷ 1,05
+      function bonus(m, stars, held, brute, boost) { return (1 + stars * tierOf(m.tier).pct / 100 + HELDS[held] / 100 + (boost || 0) * (state.boostPct || 0) / 100) * (brute ? 1 + BRUTE / 100 : 1); }
       function testRatio(m) { return bonus(m, tStars(m), tHeld(m), tBrute(m), tBoost(m)) / bonus(m, m.stars, m.held, !!m.brute, m.boost || 0); }
       // dano no Dummy Neutro (com testes de star/held, se houver)
       function neutralDmg(m) {
