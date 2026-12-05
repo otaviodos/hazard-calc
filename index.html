@@ -158,6 +158,9 @@
     .cand-col .btn.small-x { padding: 3px 9px; font-size: 0.74rem; }
     .cand-body { display: flex; flex-direction: column; gap: 10px; padding: 12px; }
     .cand-col .box { margin-top: 0; font-size: 0.82rem; }
+    #cand { display: flex; flex-direction: column; gap: 10px; }
+    #cand .add-cand2 { width: 100%; border-style: dashed; border-color: var(--warn); color: var(--warn); }
+    #cand .hint { margin: -4px 0 0; }
     .cand-col .opt-lines { font-size: 0.8rem; }
     #toggle-cand[aria-pressed="true"] { border-color: var(--warn); color: var(--warn); }
     .mon.cand { cursor: default; border-style: dashed; }
@@ -1206,14 +1209,14 @@
         return out;
       }
       function precNum(v, def) { v = Number(v); return Number.isFinite(v) && v >= 0 ? v : def; }
-      function freshCand() {
-        return { id: "cand", name: "", role: "", tier: "super", stars: 0, test: null, held: 0, heldTest: null, brute: false, bruteTest: null, team: -1, now: 0, after: null, train: 20, berry: false, mult: 1, skills: emptySkills() };
+      function freshCand(id) {
+        return { id: id || "cand", name: "", role: "", tier: "super", stars: 0, test: null, held: 0, heldTest: null, brute: false, bruteTest: null, team: -1, now: 0, after: null, train: 20, berry: false, mult: 1, skills: emptySkills() };
       }
-      function normCand(c) {
+      function normCand(c, id) {
         c = c && typeof c === "object" ? c : {};
         const num = function (v, max) { return Number.isInteger(v) && v >= 0 && v <= max ? v : null; };
         return {
-          id: "cand",
+          id: id || "cand",
           name: String(c.name || ""),
           role: normRole(c.role),
           tier: TIERS.some(function (t) { return t.id === c.tier; }) ? c.tier : "super",
@@ -1237,7 +1240,7 @@
       function freshMons() {
         return clone(DEFAULT_MONS).map(function (m, i) { m.id = "m" + (i + 1); m.t2 = m.team; m.t3 = i < 3 ? 0 : 1; return m; });
       }
-      const state = { rune: 5, basis: "agora", format: "2x2x2", teamPct: [0, 0, 0], useTests: true, showCand: false, rot: { n: 5, maxP: 2, pct: 100, det: false }, medal: 2.5, dmgMedal: 0, boostPct: 1, base: 560, step: 3, mons: freshMons(), cand: freshCand(), table: clone(DEFAULT_TABLE), par: null };
+      const state = { rune: 5, basis: "agora", format: "2x2x2", teamPct: [0, 0, 0], useTests: true, showCand: false, showCand2: false, rot: { n: 5, maxP: 2, pct: 100, det: false }, medal: 2.5, dmgMedal: 0, boostPct: 1, base: 560, step: 3, mons: freshMons(), cand: freshCand(), cand2: freshCand("cand2"), table: clone(DEFAULT_TABLE), par: null };
 
       const el = {
         runes: document.getElementById("runes"),
@@ -1270,6 +1273,7 @@
           else if (d.par && okI(d.par.tk) && okI(d.par.pa)) state.par = { role: fromTk(d.par.tk, d.par.pa) };
           else if (d.par && okI(d.par.s) && d.par.s.length === 6) state.par = { role: fromTk([d.par.s[0], d.par.s[1], d.par.s[3], d.par.s[4]], [d.par.s[1], d.par.s[4]]) };
           if (typeof d.showCand === "boolean") state.showCand = d.showCand;
+          if (typeof d.showCand2 === "boolean") state.showCand2 = d.showCand2;
           state.medal = precNum(d.medal, state.medal);
           if (Number.isFinite(Number(d.boostPct)) && Number(d.boostPct) >= 0 && Number(d.boostPct) <= 100) state.boostPct = Number(d.boostPct);
           state.dmgMedal = Number.isFinite(Number(d.dmgMedal)) && Number(d.dmgMedal) >= 0 && Number(d.dmgMedal) <= 200 ? Number(d.dmgMedal) : 0;
@@ -1305,6 +1309,7 @@
           }
           state.mons.forEach(function (m) { m.team = m[teamKey()]; });
           if (d.cand) state.cand = normCand(d.cand);
+          if (d.cand2) state.cand2 = normCand(d.cand2, "cand2");
           if (Array.isArray(d.table) && d.table.length >= 18 && d.table.length <= 26 && d.table.every(function (r) {
             return Array.isArray(r) && r.length === 7 && r.every(function (v) { return Number.isFinite(v); });
           })) state.table = d.table;
@@ -1352,7 +1357,14 @@
         return (state.basis === "depois" && m.after != null && m.after > 0) ? m.after : m.now;
       }
       function findMon(id) {
-        return id === "cand" ? state.cand : state.mons.find(function (m) { return m.id === id; });
+        return id === "cand" ? state.cand : id === "cand2" ? state.cand2 : state.mons.find(function (m) { return m.id === id; });
+      }
+      // Pokémon novos em teste: o 1º sempre; o 2º quando você clica em "+ ADD 2º"
+      function CANDS() {
+        return state.showCand2 ? [state.cand, state.cand2] : [state.cand];
+      }
+      function isCandM(m) {
+        return m === state.cand || (state.showCand2 && m === state.cand2);
       }
       function tStars(m) { return m.test == null ? m.stars : m.test; }
       function tHeld(m) { return m.heldTest == null ? m.held : m.heldTest; }
@@ -1560,7 +1572,7 @@
           if (i === 1) return { text: "2ª posição · DMG" + fx2, cls: "slot dmg" + (role === "OFFTANK" ? " bad" : "") };
           return { text: "Extra · fora do " + (is3() ? "3×3" : "2×2×2"), cls: "slot extra" };
         };
-        const sl = isCand ? { text: "Candidato · ainda fora dos times", cls: "slot extra" } : isPar() ? parSlotInfo(idx) : is15() ? { text: "Pokémon " + (idx + 1), cls: "slot" } : slotInfo(idx, m.role);
+        const sl = isCand ? { text: (m.id === "cand2" ? "Candidato 2" : "Candidato") + " · ainda fora dos times", cls: "slot extra" } : isPar() ? parSlotInfo(idx) : is15() ? { text: "Pokémon " + (idx + 1), cls: "slot" } : slotInfo(idx, m.role);
         const row = function (kind, level, label) {
           let h = "";
           for (let n = 1; n <= 5; n++) {
@@ -1597,7 +1609,7 @@
           "</div>" +
           "<div class=\"prec-out\" data-prec></div>";
         const top = isCand
-          ? "<div class=\"mon-top\"><input class=\"in name\" data-f=\"name\" aria-label=\"Nome do pokémon novo\" value=\"" + esc(m.name) + "\" placeholder=\"Nome do Pokémon novo\" /></div>"
+          ? "<div class=\"mon-top\"><input class=\"in name\" data-f=\"name\" aria-label=\"Nome do pokémon novo\" value=\"" + esc(m.name) + "\" placeholder=\"Nome do Pokémon novo\" />" + (m.id === "cand2" ? "<button type=\"button\" class=\"btn small-x\" data-cand2=\"off\" aria-label=\"Remover o 2º Pokémon novo\">Remover</button>" : "") + "</div>"
           : "<div class=\"mon-top\">" +
               "<span class=\"grip\" title=\"Arraste para mover\" aria-hidden=\"true\">⋮⋮</span>" +
               "<input class=\"in name\" data-f=\"name\" aria-label=\"Nome do pokémon\" value=\"" + esc(m.name) + "\" placeholder=\"Nome\" />" +
@@ -1653,7 +1665,9 @@
           "<label class=\"fld test\">Boost teste<input class=\"in num" + (tBoost(m) !== (m.boost || 0) ? " diff" : "") + "\" data-f=\"boostTest\" inputmode=\"numeric\" placeholder=\"igual\" value=\"" + (m.boostTest == null ? "" : m.boostTest) + "\" aria-label=\"Boost para testar\" /></label></div>";
       }
       function buildCand() {
-        el.cand.innerHTML = cardHtml(state.cand, 0, true);
+        el.cand.innerHTML = cardHtml(state.cand, 0, true) +
+          (state.showCand2 ? cardHtml(state.cand2, 0, true)
+            : "<button type=\"button\" class=\"btn add-cand2\" data-cand2=\"on\">+ ADD 2º Pokémon novo</button><p class=\"hint\">Testa colocar os 2 juntos (e também cada um sozinho).</p>");
       }
 
       // skill que recebe o buff no teste: a escolhida, ou a mais forte do pokémon
@@ -1962,17 +1976,25 @@
         return best;
       }
 
+      // cada linha: quem entra (ins) no lugar de quem (outs). Com 2 novos, testa cada um sozinho e os 2 juntos.
       function candRows() {
-        const c = state.cand;
-        return state.mons.map(function (old, r) {
-          const pool = state.mons.map(function (m, i) { return i === r ? c : m; });
+        const cs = CANDS().filter(function (c) { return monDmg(c) > 0; });
+        const combos = [];
+        cs.forEach(function (c) { state.mons.forEach(function (m, r) { combos.push({ outs: [r], ins: [c] }); }); });
+        if (cs.length === 2) {
+          state.mons.forEach(function (m1, r1) {
+            state.mons.forEach(function (m2, r2) { if (r1 !== r2) combos.push({ outs: [r1, r2], ins: [cs[0], cs[1]] }); });
+          });
+        }
+        return combos.map(function (cb) {
+          const pool = state.mons.map(function (m, i) { const k = cb.outs.indexOf(i); return k >= 0 ? cb.ins[k] : m; });
           const groups = TEAMS().map(function (t) {
-            return pool.filter(function (m, i) { return (i === r ? old.team : m.team) === t; });
+            return pool.filter(function (m, i) { return (cb.outs.indexOf(i) >= 0 ? state.mons[i].team : m.team) === t; });
           });
           const roleOk = groups.every(function (g) { return g.length !== TS() || teamOk(g); });
           const dTot = groupTotals(groups);
           const direct = roleOk ? { groups: groups, totals: dTot, min: Math.min.apply(null, dTot), sum: dTot.reduce(function (a, b) { return a + b; }, 0) } : null;
-          return { r: r, old: old, direct: direct, best: bestArrangement(pool) };
+          return { outs: cb.outs, ins: cb.ins, old: state.mons[cb.outs[0]], direct: direct, best: bestArrangement(pool) };
         });
       }
 
@@ -1983,7 +2005,7 @@
         return groups.map(function (g, k) {
           const names = g.slice().sort(function (a, b) { return ROLE_RANK[a.role] - ROLE_RANK[b.role]; }).map(function (m) {
             const n = esc(m.name || "sem nome");
-            return m === state.cand ? "<strong>" + n + "</strong>" : n;
+            return isCandM(m) ? "<strong>" + n + "</strong>" : n;
           }).join(" + ");
           return "" + teamLabel(k) + ": " + names + " (" + fmt(totals[k]) + ")";
         }).join("<br>");
@@ -2002,17 +2024,18 @@
         syncCandCol();
         if (is15()) { el.candOut.innerHTML = ""; el.candOut._rows = null; return; }
         if (!state.showCand) { el.candOut.innerHTML = ""; el.candOut._rows = null; return; }
-        const c = state.cand;
-        const cardEl = el.cand.querySelector(".mon");
-        if (cardEl) cardEl.classList.toggle("testing", testActive(c));
-        const n = el.cand.querySelector("[data-eff=\"cand\"]");
-        if (n) {
-          const e = effHtml(c);
-          n.className = e.cls;
-          n.innerHTML = e.html;
-        }
+        CANDS().forEach(function (c) {
+          const cardEl = el.cand.querySelector(".mon[data-id=\"" + c.id + "\"]");
+          if (cardEl) cardEl.classList.toggle("testing", testActive(c));
+          const n = el.cand.querySelector("[data-eff=\"" + c.id + "\"]");
+          if (n) {
+            const e = effHtml(c);
+            n.className = e.cls;
+            n.innerHTML = e.html;
+          }
+        });
         const out = el.candOut;
-        if (!(monDmg(c) > 0)) {
+        if (!CANDS().some(function (c) { return monDmg(c) > 0; })) {
           out.innerHTML = "<div class=\"box neutral\">Digite o dano do Pokémon novo, com as stars e o Held que ele tem agora, para ver onde ele entra e quem ele substitui.</div>";
           out._rows = null;
           return;
@@ -2054,51 +2077,62 @@
           head = "<div class=\"box warn\">Não há divisão válida com esses papéis. Confira o papel do Pokémon novo e dos seus 6.</div>";
         } else {
           const newH = official(state.rune, top.o.totals, flat(top.o.groups));
-          const k = top.o.groups.findIndex(function (g) { return g.indexOf(c) >= 0; });
-          const mate = top.o.groups[k].filter(function (m) { return m !== c; })[0];
-          let pos;
-          if (is3()) pos = c.role === "OFFTANK" ? "como OFFTANK" : c.role === "DMG" ? "como DMG" : top.o.groups[k].some(function (m) { return m !== c && m.role !== "DMG"; }) ? "como DMG" : "como OFFTANK";
-          else if (c.role === "OFFTANK") pos = "1ª posição (OFFTANK)";
-          else if (c.role === "DMG") pos = "2ª posição (DMG)";
-          else if (mate && mate.role === "OFFTANK") pos = "2ª posição (joga como DMG)";
-          else if (mate && mate.role === "DMG") pos = "1ª posição (joga como OFFTANK)";
-          else pos = "qualquer posição";
-          const cname = esc(c.name || "o Pokémon novo");
+          const place = function (c, r) {
+            const k = top.o.groups.findIndex(function (g) { return g.indexOf(c) >= 0; });
+            const mate = top.o.groups[k].filter(function (m) { return m !== c; })[0];
+            let pos;
+            if (is3()) pos = c.role === "OFFTANK" ? "como OFFTANK" : c.role === "DMG" ? "como DMG" : top.o.groups[k].some(function (m) { return m !== c && m.role !== "DMG"; }) ? "como DMG" : "como OFFTANK";
+            else if (c.role === "OFFTANK") pos = "1ª posição (OFFTANK)";
+            else if (c.role === "DMG") pos = "2ª posição (DMG)";
+            else if (mate && mate.role === "OFFTANK") pos = "2ª posição (joga como DMG)";
+            else if (mate && mate.role === "DMG") pos = "1ª posição (joga como OFFTANK)";
+            else pos = "qualquer posição";
+            return "<strong>" + esc(c.name || "o Pokémon novo") + "</strong> no <strong>" + teamLabel(k) + "</strong>, " + pos + ", no lugar de <strong>" + esc(state.mons[r].name || "sem nome") + "</strong>";
+          };
+          const what = top.row.ins.map(function (c, x) { return place(c, top.row.outs[x]); }).join("; e ");
+          const solo = CANDS().filter(function (c) { return monDmg(c) > 0; }).length === 2 && top.row.ins.length === 1
+            ? " <span class=\"hint\">(colocar os 2 juntos não rende mais do que só este)</span>" : "";
           if (topWins) {
             const moves = top.mode === "best" ? " Isso reorganiza os times, veja abaixo." : "";
-            head = "<div class=\"box tip\"><strong>Recomendação:</strong> coloque <strong>" + cname + "</strong> no <strong>" + teamLabel(k) + "</strong>, " + pos +
-              ", no lugar de <strong>" + esc(top.row.old.name || "sem nome") + "</strong>." + moves +
+            head = "<div class=\"box tip\"><strong>Recomendação:</strong> coloque " + what + "." + solo + moves +
               "<br>O time mais fraco sobe de " + fmt(curMin) + " para " + fmt(top.o.min) + " (" + hzTxt(curH) + " → " + hzTxt(newH) + " com a Runa " + state.rune + ")." +
               (reorgGain ? "<br><span class=\"hint\">Comparado com o melhor que você já faz só reorganizando os times atuais" + (nowValid ? " (hoje está em " + fmt(nowMin) + ", " + hzTxt(nowH) + ")" : "") + ".</span>" : "") +
               "<div class=\"opt-lines\">" + groupLines(top.o.groups, top.o.totals) + "</div>" +
-              "<button type=\"button\" class=\"btn gold\" data-apply=\"" + top.row.r + ":" + top.mode + "\">Aplicar essa troca</button></div>";
+              "<button type=\"button\" class=\"btn gold\" data-apply=\"" + rows.indexOf(top.row) + ":" + top.mode + "\">Aplicar essa troca</button></div>";
           } else {
             head = "<div class=\"box neutral\"><strong>Não vale trocar:</strong> nenhuma troca melhora o time mais fraco além do que você já faz " + (reorgGain ? "só reorganizando os times atuais" : "hoje") + " (" + fmt(curMin) + ", " + hzTxt(curH) + "). A melhor troca possível seria tirar " +
-              esc(top.row.old.name || "sem nome") + " e deixaria o mais fraco em " + fmt(top.o.min) + " (" + hzTxt(newH) + ")." +
-              (precCap([c]) < dmgHz(state.rune, top.o.totals) ? " O que segura é a precisão dele: " + fmt(precOf(c)) + " pts (" + fmt(precOf(c) * PT_PCT) + "%), que só dá até " + hzTxt(precCap([c])) + ". Ajuste treino/Berry dele na seção 3." : "") +
+              top.row.outs.map(function (r) { return esc(state.mons[r].name || "sem nome"); }).join(" e ") + " e deixaria o mais fraco em " + fmt(top.o.min) + " (" + hzTxt(newH) + ")." +
+              top.row.ins.map(function (c) {
+                return precCap([c]) < dmgHz(state.rune, top.o.totals) ? " O que segura é a precisão de " + esc(c.name || "o Pokémon novo") + ": " + fmt(precOf(c)) + " pts (" + fmt(precOf(c) * PT_PCT) + "%), que só dá até " + hzTxt(precCap([c])) + ". Ajuste treino/Berry dele na seção 3." : "";
+              }).join("") +
               "</div>";
           }
         }
         out.innerHTML = head +
-          "<p class=\"hint\">Aplicar leva quem sai para este card, então dá para desfazer.</p>";
+          "<p class=\"hint\">Aplicar leva quem sai para o card do Pokémon novo, então dá para desfazer.</p>";
       }
 
-      function applyOption(r, mode) {
+      function applyOption(idx, mode) {
         const rows = el.candOut._rows;
-        const row = rows && rows[r];
+        const row = rows && rows[idx];
         const sel = row && row[mode];
         if (!sel) return;
-        const cc = state.cand;
-        const old = state.mons[r];
-        const newMon = Object.assign({}, cc, { id: old.id, team: old.team, t2: old.t2, t3: old.t3 });
-        const bench = Object.assign({}, old, { id: "cand", team: -1 });
+        const made = row.ins.map(function (cc, x) {
+          const old = state.mons[row.outs[x]];
+          return { cc: cc, r: row.outs[x], newMon: Object.assign({}, cc, { id: old.id, team: old.team, t2: old.t2, t3: old.t3 }), bench: Object.assign({}, old, { id: cc.id, team: -1 }) };
+        });
         if (mode === "best") {
           sel.groups.forEach(function (g, k) {
-            g.forEach(function (m) { (m === cc ? newMon : m).team = k; });
+            g.forEach(function (m) {
+              const hit = made.filter(function (x) { return x.cc === m; })[0];
+              (hit ? hit.newMon : m).team = k;
+            });
           });
         }
-        state.mons[r] = newMon;
-        state.cand = bench;
+        made.forEach(function (x) {
+          state.mons[x.r] = x.newMon;
+          if (x.cc.id === "cand2") state.cand2 = x.bench; else state.cand = x.bench;
+        });
         save();
         buildRoster();
         paint();
@@ -2113,7 +2147,7 @@
         TEAMS().forEach(function (t) {
           sortedMembers(t).forEach(function (m) { rows.push({ m: m, team: LETTERS[t] }); });
         });
-        if (state.showCand && (state.cand.name || state.cand.now > 0)) rows.push({ m: state.cand, team: "novo" });
+        if (state.showCand) CANDS().forEach(function (c) { if (c.name || c.now > 0) rows.push({ m: c, team: "novo" }); });
         return rows;
       }
 
@@ -2121,7 +2155,7 @@
         el.pt.innerHTML = "<thead><tr><th>Pokémon</th><th>Treino</th><th>Berry</th><th>Medalhas</th><th>Total</th><th>%</th><th>Dá até</th></tr></thead><tbody>" +
           precRows().map(function (x) {
             const m = x.m;
-            return "<tr data-id=\"" + m.id + "\"" + (m.id === "cand" ? " class=\"cand-row\"" : "") + ">" +
+            return "<tr data-id=\"" + m.id + "\"" + (m.team === -1 ? " class=\"cand-row\"" : "") + ">" +
               "<td><span data-pn></span><span class=\"who-t\">" + x.team + "</span></td>" +
               "<td data-ptr></td><td data-pbe></td><td data-pmed></td>" +
               "<td class=\"tot\" data-ptot></td><td data-ppct></td><td data-pst></td></tr>";
@@ -2129,8 +2163,9 @@
       }
 
       function paintPrec() {
-        const hasCand = state.showCand && !!(state.cand.name || state.cand.now > 0);
-        if ((el.pt.querySelector("tr[data-id=\"cand\"]") != null) !== hasCand) buildPrec();
+        const want = precRows().map(function (x) { return x.m.id; }).join(",");
+        const have = Array.prototype.map.call(el.pt.querySelectorAll("tbody tr"), function (tr) { return tr.getAttribute("data-id"); }).join(",");
+        if (want !== have) buildPrec();
         const medalPts = state.medal / PT_PCT;
         document.getElementById("medalEq").textContent = "= " + fmt(medalPts) + " pts";
         const dH = dmgHz(state.rune, totals());
@@ -2166,7 +2201,7 @@
           if (viaBerry.length) L.push("<p>Só com a Berry chegam: " + viaBerry.map(function (m) { return esc(m.name || "sem nome"); }).join(", ") + ".</p>");
         }
         el.precSum.innerHTML = L.join("");
-        state.mons.concat([state.cand]).forEach(function (m) {
+        state.mons.concat([state.cand, state.cand2]).forEach(function (m) {
           const n = document.querySelector(".mon[data-id=\"" + m.id + "\"] [data-prec]");
           if (!n) return;
           const p = precOf(m);
@@ -3094,7 +3129,7 @@
         const m = findMon(ev.target.closest(".mon, .pmon").getAttribute("data-id"));
         if (!m) return;
         ev.target.classList.remove("invalid");
-        ev.target.value = ((f === "after" && m.after == null) || (m.id === "cand" && f === "now" && !m.now)) ? "" : fmt(m[f]);
+        ev.target.value = ((f === "after" && m.after == null) || (m.team === -1 && f === "now" && !m.now)) ? "" : fmt(m[f]);
       });
 
       onCards("input", function (ev) {
@@ -3212,6 +3247,16 @@
         paint();
       });
 
+      el.cand.addEventListener("click", function (ev) {
+        const b = ev.target.closest("[data-cand2]");
+        if (!b) return;
+        state.showCand2 = b.getAttribute("data-cand2") === "on";
+        save();
+        buildRoster();
+        buildPrec();
+        paint();
+        if (state.showCand2) { const n = el.cand.querySelector(".mon[data-id=\"cand2\"] input[data-f=\"name\"]"); if (n) n.focus(); }
+      });
       el.candOut.addEventListener("click", function (ev) {
         const b = ev.target.closest("[data-apply]");
         if (!b) return;
@@ -3264,6 +3309,8 @@
       function resetState() {
         state.mons = freshMons();
         state.cand = freshCand();
+        state.cand2 = freshCand("cand2");
+        state.showCand2 = false;
         state.table = clone(DEFAULT_TABLE);
         state.par = null;
         state.rune = 5;
@@ -3393,7 +3440,7 @@
         buildRoster();
         paint();
       });
-      function clearTests() { state.mons.concat([state.cand]).forEach(function (m) { m.test = null; m.heldTest = null; m.bruteTest = null; m.boostTest = null; }); }
+      function clearTests() { state.mons.concat([state.cand, state.cand2]).forEach(function (m) { m.test = null; m.heldTest = null; m.bruteTest = null; m.boostTest = null; }); }
       document.getElementById("clear-tests").addEventListener("click", function () {
         clearTests();
         save();
