@@ -1110,6 +1110,9 @@ section.card{background:var(--panel);border:1px solid var(--line);border-radius:
 .btn.here.on{border-color:#38BDF8;color:#38BDF8;background:rgba(56,189,248,.1)}
 @media(max-width:560px){.nb{flex-wrap:wrap}.nb .btn{width:100%}}
 @media (prefers-reduced-motion:reduce){.rt,.me-p{animation:none}}
+
+.rw{margin:8px 0 0;font-size:.85rem;color:#FDE68A}
+.rw span{font-weight:700;color:var(--gold);margin-right:4px}
 </style><div class="npc-root"><div class="wrap">
 
 <header class="top">
@@ -4073,7 +4076,7 @@ const LEG={5:"Sombra = andar superior e seus NPCs · amarelo: passagem · ✚ ch
 const PROVA="Pokémon selvagens";
 const PROVA_SUB="Prova · hunt primal no Nível Arceus 10+";
 const NPCS=[
- {id:1,nome:"Solenne",hz:18,c:[4240,5110,5],onde:"À direita da escada, logo acima da chegada (✚)",
+ {id:1,nome:"Solenne",r:"6kk de XP + 10 Medal Box",hz:18,c:[4240,5110,5],onde:"À direita da escada, logo acima da chegada (✚)",
   t:[["Shiny Magmar",15],["Shiny Electabuzz",15],[PROVA,1000,PROVA_SUB]]},
  {id:2,nome:"Halvard",hz:19,c:[4226,5075,2],onde:"Lado oeste",t:[["Shiny Gyarados",15],["Shiny Glaceon",15],[PROVA,1100,PROVA_SUB]]},
  {id:3,nome:"Florian",hz:20,c:[4242,5082,2],onde:"Lado leste"},
@@ -4130,7 +4133,7 @@ function drawList(){
       <div class="hd"><span class="n" style="background:${col}">${n.id}</span><b>${n.nome}</b><span class="hz" style="color:${col}">Hazard ${n.hz}</span>${canDo(n.hz)}
       <label class="chk"><input type="checkbox" data-a="done" data-id="${n.id}" ${s.done?"checked":""}> ${s.done?"NPC concluído":"Concluir NPC"}</label></div>${prog}
       <div class="meta"><span class="co">${n.c.join(", ")}</span><button class="btn" data-a="cp" data-v="${n.c.join(", ")}">Copiar</button><button class="btn" data-a="go" data-id="${n.id}">Ver no mapa (${NOME[n.c[2]]})</button><button class="btn here${S.here===n.id?" on":""}" data-a="here" data-id="${n.id}" aria-pressed="${S.here===n.id}">${S.here===n.id?"📍 Você está aqui":"Estou aqui"}</button></div>
-      <p class="onde">${n.onde}</p>${pend}${body}
+      <p class="onde">${n.onde}</p>${n.r?`<p class="rw"><span>🎁 Recompensa</span> ${n.r}</p>`:""}${pend}${body}
     </article>`}).join("");
   // HUD
   R.getElementById("hNpc").textContent=NPCS.filter(n=>st(n.id).done).length+"/8";
