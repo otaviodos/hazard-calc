@@ -1169,7 +1169,7 @@ section.card{background:var(--panel);border:1px solid var(--line);border-radius:
     </header>
 
     <nav class="page-nav" aria-label="Páginas">
-      <a href="#" data-page="neutro">Dano Superefetivo<small>testado no superefetivo</small></a>
+      <a href="#calculadora" data-page="neutro">Dano Superefetivo<small>testado no superefetivo</small></a>
       <a href="#efetividade" data-page="efet">Com efetividade<small>multiplicador por pokémon</small></a>
     </nav>
     <div class="page-note" id="page-note" hidden>
@@ -4201,18 +4201,35 @@ render();
 
     })();
     (function () {
+      // endereço de cada aba: #calculadora (ou #efetividade, subpágina dela) e #npcs-hazard-18-25
       const tabs = document.querySelectorAll(".appnav-tab");
-      function show(name) {
+      const NPC_H = "#npcs-hazard-18-25";
+      let lastCalc = "#calculadora";
+      function paintTabs(name) {
         document.getElementById("calc-tab").hidden = name !== "calc";
         document.getElementById("npc-tab").hidden = name !== "npc";
         tabs.forEach(function (t) { t.setAttribute("aria-selected", String(t.getAttribute("data-tab") === name)); });
         try { localStorage.setItem("hazard-calc:tab", name); } catch (e) { /* sem storage */ }
+      }
+      function fromHash() { return location.hash === NPC_H ? "npc" : "calc"; }
+      function go(name) {
+        if (location.hash && location.hash !== NPC_H) lastCalc = location.hash;
+        const want = name === "npc" ? NPC_H : lastCalc;
+        if (location.hash !== want) {
+          history.pushState(null, "", want);
+          window.dispatchEvent(new HashChangeEvent("hashchange"));
+        }
+        paintTabs(name);
         window.scrollTo(0, 0);
       }
-      tabs.forEach(function (t) { t.addEventListener("click", function () { show(t.getAttribute("data-tab")); }); });
-      let first = "calc";
-      try { if (localStorage.getItem("hazard-calc:tab") === "npc") first = "npc"; } catch (e) { /* sem storage */ }
-      show(first);
+      tabs.forEach(function (t) { t.addEventListener("click", function () { go(t.getAttribute("data-tab")); }); });
+      window.addEventListener("hashchange", function () { if (location.hash && location.hash !== NPC_H) lastCalc = location.hash; paintTabs(fromHash()); });
+      let first = fromHash();
+      if (!location.hash) {
+        try { if (localStorage.getItem("hazard-calc:tab") === "npc") first = "npc"; } catch (e) { /* sem storage */ }
+        history.replaceState(null, "", first === "npc" ? NPC_H : "#calculadora");
+      }
+      paintTabs(first);
     })();
   </script>
   <script>
