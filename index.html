@@ -1007,7 +1007,7 @@ section.card{background:var(--panel);border:1px solid var(--line);border-radius:
 .page-nav button.on{color:var(--text);background:var(--panel);border-color:var(--gold);box-shadow:inset 0 -3px 0 var(--gold)}
 .page-nav button.on small{color:var(--gold)}
 .mapbox{background:var(--sunken);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-@media(min-width:961px){.mapcard{position:sticky;top:16px}}
+@media(min-width:961px){.mapcard{position:sticky;top:72px}}
 .frame{position:relative}
 .frame img{display:block;width:100%;height:auto;image-rendering:pixelated}
 #room{position:absolute;left:34.302%;top:19.002%;width:27.907%;height:31.423%;opacity:.28;filter:grayscale(1) brightness(1.3);outline:2px dashed rgba(255,255,255,.4);transition:opacity .2s var(--ease),filter .2s var(--ease)}
@@ -1030,10 +1030,10 @@ section.card{background:var(--panel);border:1px solid var(--line);border-radius:
 
 
 .list{display:flex;flex-direction:column;gap:12px}
-.npc{background:var(--sunken);border:1px solid var(--line);border-radius:12px;padding:14px 16px;scroll-margin-top:16px;transition:border-color .18s var(--ease),box-shadow .18s var(--ease),opacity .18s}
+.npc{background:var(--sunken);border:1px solid var(--line);border-radius:12px;padding:14px 16px;scroll-margin-top:72px;transition:border-color .18s var(--ease),box-shadow .18s var(--ease),opacity .18s}
 .npc:hover{border-color:var(--line-strong)}
 .npc.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
-.npc.done{opacity:.55}
+.npc.done{opacity:.8;border-left:4px solid var(--ok)}
 .hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:800 .85rem var(--font-num);color:#0B1020;flex:none}
 .hd b{font-size:1.05rem;font-weight:800}
@@ -1072,6 +1072,21 @@ section.card{background:var(--panel);border:1px solid var(--line);border-radius:
 
 .st.fin{margin-left:auto;padding-inline:12px;border-color:color-mix(in srgb,var(--ok) 55%,transparent);color:var(--ok)}
 .st.fin.on{background:color-mix(in srgb,var(--ok) 14%,transparent)}
+
+.fil{display:flex;gap:6px;flex-wrap:wrap}
+.fc{min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line-strong);background:transparent;color:var(--muted);font-weight:600;font-size:.8rem}
+.fc span{font-family:var(--font-num);margin-left:4px;opacity:.8}
+.fc:hover{color:var(--text);border-color:var(--muted)}
+.fc.on{background:var(--gold);border-color:var(--gold);color:#1a1403}
+.np{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:.78rem;color:var(--muted)}
+.np span{white-space:nowrap;font-family:var(--font-num)}
+.np .bar{flex:1;margin:0}
+.bar.sm{height:6px}
+.npc.done .bar i{background:var(--ok)}
+.chk{padding:0 12px;border:1px solid var(--line-strong);border-radius:999px;font-weight:600}
+.chk:has(input:checked){border-color:color-mix(in srgb,var(--ok) 60%,transparent);color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,transparent)}
+.btn.quiet{margin-top:12px;color:var(--muted)}
+.empty{margin:0;padding:18px;text-align:center;color:var(--muted);border:1px dashed var(--line-strong);border-radius:12px}
 </style><div class="npc-root"><div class="wrap">
 
 <header class="top">
@@ -1079,7 +1094,7 @@ section.card{background:var(--panel);border:1px solid var(--line);border-radius:
   <div>
     <h1>NPCs de Hazard 18 → 25</h1>
     <p class="credit">Criado por <strong>Morthus</strong> · Titan 3 Server</p>
-    <p class="sub">Hunts primais · 4 NPCs no térreo e 4 no andar superior. Clique num marcador para ver as tarefas do NPC; o progresso fica salvo no seu navegador. O selo ao lado do Hazard vem da aba Calculadora e é só um acompanhamento.</p>
+    <p class="sub">4 NPCs no térreo e 4 no superior. Clique num marcador para ver as tarefas. O selo ao lado do Hazard compara com a aba Calculadora; o progresso fica salvo neste navegador.</p>
   </div>
   <div class="hud">
     <div class="stat"><span class="k">NPCs concluídos</span><b id="hNpc">0/8</b></div>
@@ -1103,7 +1118,7 @@ section.card{background:var(--panel);border:1px solid var(--line);border-radius:
 
 
   <section class="card">
-    <div class="head"><h2>Tarefas por NPC</h2><p class="hint">Na ordem do Hazard</p></div>
+    <div class="head"><h2>Tarefas por NPC</h2><div class="fil" id="fil" role="group" aria-label="Filtrar NPCs"></div></div>
     <div class="list" id="list"></div>
   </section>
 </div>
@@ -4050,7 +4065,13 @@ const K="npc-hz-v3";
 let S={};try{S=JSON.parse(localStorage.getItem(K)||"{}")}catch(e){}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){};if(window.npcCloudPush)window.npcCloudPush(S)};
 const st=id=>S[id]||(S[id]={c:{},done:false});
-let floor=5,cur=null;
+let floor=5,cur=null,FIL="all";const OPEN={};
+const tasksOf=n=>n.t||[];
+const isFull=(n,j)=>(st(n.id).c[j]||0)>=tasksOf(n)[j][1];
+function syncDone(n){const t=tasksOf(n);if(t.length)st(n.id).done=t.every((x,j)=>isFull(n,j))}
+function setNpcDone(n,on){const s=st(n.id);s.p=s.p||{};
+  tasksOf(n).forEach(([,q],j)=>{if(on){if((s.c[j]||0)<q){s.p[j]=s.c[j]||0;s.c[j]=q}}else if(s.p[j]!=null){s.c[j]=Math.min(q,s.p[j]);delete s.p[j]}});
+  s.done=on}
 const fmt=n=>n.toLocaleString("pt-BR");
 const pinSvg=(n,col)=>`<svg viewBox="0 0 34 44"><path d="M17 42.5C17 42.5 3 27 3 16.5A14 14 0 0 1 31 16.5C31 27 17 42.5 17 42.5Z" fill="${col}" stroke="#020617" stroke-width="2"/><circle cx="17" cy="16.5" r="9.5" fill="#0B1020"/><text x="17" y="21" text-anchor="middle" font-family="Fira Code,monospace" font-weight="700" font-size="12" fill="#fff">${n}</text></svg>`;
 
@@ -4064,22 +4085,29 @@ function drawMap(){
     return `<button class="pin${g?" ghost":""}${st(n.id).done?" done":""}${cur===n.id?" on":""}" data-id="${n.id}" style="left:${px/W*100}%;top:${py/H*100}%" aria-label="${n.id} ${n.nome}, Hazard ${n.hz}">${pinSvg(n.id,COLS[i])}<span class="lb">${n.id} · ${n.nome} · Hz ${n.hz}${g?" · "+NOME[n.c[2]]:""}</span></button>`}).join("");
 }
 function canDo(hz){const I=window.HZ_INFO;if(!I)return"";
-  if(hz>I.max)return`<span class="cd na" title="A Tabela de Hazard da calculadora vai até o ${I.max}">sem dados na tabela</span>`;
+  if(hz>I.max)return`<span class="cd na" title="A Tabela de Hazard da calculadora vai até o ${I.max}">fora da tabela</span>`;
   return I.hz>=hz?`<span class="cd ok" title="Seu Hazard na calculadora: ${I.hz} (Runa ${I.rune})">✓ consegue</span>`:`<span class="cd no" title="Seu Hazard na calculadora: ${I.hz} (Runa ${I.rune})">✗ ainda não (faz o ${I.hz})</span>`}
 function steps(q){return q>=100?[-100,-10,-1,1,10,100]:[-1,1,5]}
 function drawList(){
-  R.getElementById("list").innerHTML=NPCS.map((n,i)=>{
+  const cnt={all:NPCS.length,todo:NPCS.filter(n=>!st(n.id).done).length,done:NPCS.filter(n=>st(n.id).done).length};
+  R.getElementById("fil").innerHTML=[["all","Todos"],["todo","Pendentes"],["done","Concluídos"]].map(([k,l])=>`<button class="fc${FIL===k?" on":""}" data-a="fil" data-k="${k}" aria-pressed="${FIL===k}">${l} <span>${cnt[k]}</span></button>`).join("");
+  const shown=NPCS.map((n,i)=>[n,i]).filter(([n])=>FIL==="all"||(FIL==="done")===!!st(n.id).done);
+  R.getElementById("list").innerHTML=(shown.length?"":`<p class="empty">${FIL==="done"?"Nenhum NPC concluído ainda.":"Todos os NPCs estão concluídos. 🎉"}</p>`)+shown.map(([n,i])=>{
     const s=st(n.id),col=COLS[i];
     const tasks=(n.t||[]).map(([nm,q,sub],j)=>{const v=Math.min(s.c[j]||0,q),full=v>=q;
       return `<div class="task${full?" full":""}"><div class="trow"><div class="tn">${nm}${sub?`<small>${sub}</small>`:""}</div><div class="tv">${fmt(v)} / ${fmt(q)}${full?" ✓":""}</div></div>
       <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${q}" aria-valuenow="${v}" aria-label="${nm}"><i style="width:${v/q*100}%"></i></div>
       <div class="btns">${steps(q).map(d=>`<button class="st${d>0?" p":""}" data-a="add" data-d="${d}" data-id="${n.id}" data-j="${j}" data-q="${q}" aria-label="${d>0?"mais":"menos"} ${Math.abs(d)}">${d>0?"+":"−"}${Math.abs(d)}</button>`).join("")}<button class="st fin${full?" on":""}" data-a="full" data-id="${n.id}" data-j="${j}" data-q="${q}" aria-pressed="${full}" title="${full?"Volta ao valor anterior":"Marca esta tarefa como concluída ("+fmt(q)+")"}">${full?"✓ Concluído · desfazer":"Concluído"}</button></div></div>`}).join("");
     const pend=n.t?"":`<div class="pend">Tarefas ainda não registradas.</div>`;
+    const T=tasksOf(n),fullN=T.filter((x,j)=>isFull(n,j)).length;
+    const pct=T.length?Math.round(T.reduce((a,[,q],j)=>a+Math.min(s.c[j]||0,q)/q,0)/T.length*100):0;
+    const prog=T.length?`<div class="np"><span>${fullN}/${T.length} tarefas · ${pct}%</span><div class="bar sm"><i style="width:${pct}%"></i></div></div>`:"";
+    const body=s.done&&T.length&&!OPEN[n.id]?`<button class="btn quiet" data-a="exp" data-id="${n.id}">Mostrar tarefas</button>`:tasks+(s.done&&T.length?`<button class="btn quiet" data-a="exp" data-id="${n.id}">Esconder tarefas</button>`:"");
     return `<article class="npc${s.done?" done":""}${cur===n.id?" on":""}" id="npc-${n.id}">
       <div class="hd"><span class="n" style="background:${col}">${n.id}</span><b>${n.nome}</b><span class="hz" style="color:${col}">Hazard ${n.hz}</span>${canDo(n.hz)}
-      <label class="chk"><input type="checkbox" data-a="done" data-id="${n.id}" ${s.done?"checked":""}> concluído</label></div>
-      <div class="meta"><span class="co">${n.c.join(", ")}</span><button class="btn" data-a="cp" data-v="${n.c.join(", ")}">Copiar</button><button class="btn gold" data-a="go" data-id="${n.id}">Ver no ${NOME[n.c[2]]}</button></div>
-      <p class="onde">${n.onde}</p>${pend}${tasks}
+      <label class="chk"><input type="checkbox" data-a="done" data-id="${n.id}" ${s.done?"checked":""}> ${s.done?"NPC concluído":"Concluir NPC"}</label></div>${prog}
+      <div class="meta"><span class="co">${n.c.join(", ")}</span><button class="btn" data-a="cp" data-v="${n.c.join(", ")}">Copiar</button><button class="btn" data-a="go" data-id="${n.id}">Ver no mapa (${NOME[n.c[2]]})</button></div>
+      <p class="onde">${n.onde}</p>${pend}${body}
     </article>`}).join("");
   // HUD
   R.getElementById("hNpc").textContent=NPCS.filter(n=>st(n.id).done).length+"/8";
@@ -4099,25 +4127,27 @@ R.addEventListener("click",e=>{
   const b=e.target.closest("[data-a]");if(!b||b.tagName==="INPUT")return;
   if(b.dataset.a==="cp"){try{navigator.clipboard.writeText(b.dataset.v).then(()=>{b.textContent="Copiado ✓";b.classList.add("ok");setTimeout(()=>{b.textContent="Copiar";b.classList.remove("ok")},1200)}).catch(()=>{})}catch(e){}return}
   if(b.dataset.a==="go"){focus(+b.dataset.id,false);return}
+  if(b.dataset.a==="fil"){FIL=b.dataset.k;drawList();return}
+  if(b.dataset.a==="exp"){const id=+b.dataset.id;OPEN[id]=!OPEN[id];cur=id;drawList();return}
   if(b.dataset.a==="full"){
     const id=+b.dataset.id,s=st(id),j=+b.dataset.j,q=+b.dataset.q;cur=id;s.p=s.p||{};
     if((s.c[j]||0)>=q){s.c[j]=Math.min(q,s.p[j]||0);delete s.p[j];}
     else{s.p[j]=s.c[j]||0;s.c[j]=q;}
-    save();const y=b.getBoundingClientRect().top;render();
+    syncDone(NPCS.find(x=>x.id===id));save();const y=b.getBoundingClientRect().top;render();
     const nb=R.querySelector(`#npc-${id} [data-a="full"][data-j="${j}"]`);
     if(nb){window.scrollBy(0,nb.getBoundingClientRect().top-y);nb.focus({preventScroll:true})}
     return;
   }
   if(b.dataset.a==="add"){
     const id=+b.dataset.id,s=st(id),j=+b.dataset.j,q=+b.dataset.q;cur=id;
-    s.c[j]=Math.max(0,Math.min(q,(s.c[j]||0)+(+b.dataset.d)));save();
+    s.c[j]=Math.max(0,Math.min(q,(s.c[j]||0)+(+b.dataset.d)));syncDone(NPCS.find(x=>x.id===id));save();
     const y=b.getBoundingClientRect().top;render();
     const nb=R.querySelector(`#npc-${id} [data-a="add"][data-j="${j}"][data-d="${b.dataset.d}"]`);
     if(nb){window.scrollBy(0,nb.getBoundingClientRect().top-y);nb.focus({preventScroll:true})}
   }
 });
 R.addEventListener("change",e=>{
-  const t=e.target;if(t.dataset.a!=="done")return;st(+t.dataset.id).done=t.checked;cur=+t.dataset.id;save();render();
+  const t=e.target;if(t.dataset.a!=="done")return;const nn=NPCS.find(x=>x.id===+t.dataset.id);setNpcDone(nn,t.checked);if(t.checked)OPEN[nn.id]=false;cur=nn.id;save();render();
 });
 window.npcRender=render;
 window.npcApplyRemote=o=>{if(o&&typeof o==="object"){S=o;try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}render()}};
