@@ -4113,7 +4113,7 @@ function drawMap(){
 function canDo(hz){const I=window.HZ_INFO;if(!I)return"";
   if(hz>I.max)return`<span class="cd na" title="A Tabela de Hazard da calculadora vai até o ${I.max}">fora da tabela</span>`;
   return I.hz>=hz?`<span class="cd ok" title="Seu Hazard na calculadora: ${I.hz} (Runa ${I.rune})">✓ consegue</span>`:`<span class="cd no" title="Seu Hazard na calculadora: ${I.hz} (Runa ${I.rune})">✗ ainda não (faz o ${I.hz})</span>`}
-function steps(q){return q>=100?[-100,-10,-1,1,10,100]:[-1,1,5]}
+function steps(q){return q>=100?[-500,-100,-50,50,100,500]:[-1,1,5]}
 function drawList(){
   const cnt={all:NPCS.length,todo:NPCS.filter(n=>!st(n.id).done).length,done:NPCS.filter(n=>st(n.id).done).length};
   R.getElementById("fil").innerHTML=[["all","Todos"],["todo","Pendentes"],["done","Concluídos"]].map(([k,l])=>`<button class="fc${FIL===k?" on":""}" data-a="fil" data-k="${k}" aria-pressed="${FIL===k}">${l} <span>${cnt[k]}</span></button>`).join("");
