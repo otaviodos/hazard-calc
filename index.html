@@ -2018,9 +2018,10 @@ section.card{background:var(--panel);border:1px solid var(--line);border-radius:
           const wk = el.teams.querySelector("[data-weak=\"" + i + "\"]");
           const lab = el.teams.querySelector("[data-tlabel=\"" + i + "\"]");
           const hd = maxHz(state.rune, t[i]);
-          const h = members.length ? Math.min(hd, precCap(members)) : hd;
+          // o time mostra só o Hazard pelo dano; o limite de precisão aparece no card de cada pokémon
           tot.textContent = fmt(t[i]);
-          haz.textContent = "Hazard " + Math.max(0, h) + (h < hd ? " (precisão)" : "");
+          haz.textContent = "Hazard " + Math.max(0, hd);
+          haz.title = "Pelo dano do time. A precisão de cada pokémon aparece no card dele.";
           haz.style.color = color;
           wk.hidden = !(i === weakIdx && members.length > 0);
           lab.textContent = state.teamPct[i] > 0 ? "Total (pokémons " + fmt(teamBase(i)) + " + " + fmt(state.teamPct[i]) + "% do time)" : "Total do time";
@@ -2407,14 +2408,18 @@ section.card{background:var(--panel);border:1px solid var(--line);border-radius:
           if (viaBerry.length) L.push("<p>Só com a Berry chegam: " + viaBerry.map(function (m) { return esc(m.name || "sem nome"); }).join(", ") + ".</p>");
         }
         el.precSum.innerHTML = L.join("");
+        const tt = totals();
         state.mons.concat([state.cand, state.cand2]).forEach(function (m) {
           const n = document.querySelector(".mon[data-id=\"" + m.id + "\"] [data-prec]");
           if (!n) return;
           const p = precOf(m);
           const capM = precCap([m]);
-          n.className = "prec-out " + (capM < dH ? "st-no" : "st-ok");
-          n.textContent = "= " + fmt(p) + " pts (" + fmt(p * PT_PCT) + "%) · dá até " + hzTxt(capM);
-          n.title = "Treino " + fmt(m.train) + " + Berry " + (m.berry ? BERRY : 0) + " + medalhas " + fmt(state.medal / PT_PCT) + " pts. Vermelho: a precisão dele segura o Hazard que o dano permite.";
+          // cada card compara com o Hazard que o dano do time dele permite
+          const ref = !is15() && m.team >= 0 && tt[m.team] != null ? maxHz(state.rune, tt[m.team]) : dH;
+          const low = capM < ref;
+          n.className = "prec-out " + (low ? "st-no" : "st-ok");
+          n.textContent = "= " + fmt(p) + " pts (" + fmt(p * PT_PCT) + "%) · dá até " + hzTxt(capM) + (low ? " · o dano do time faz o " + ref : "");
+          n.title = "Treino " + fmt(m.train) + " + Berry " + (m.berry ? BERRY : 0) + " + medalhas " + fmt(state.medal / PT_PCT) + " pts. Vermelho: a precisão dele segura o Hazard que o dano do time permite.";
         });
       }
 
